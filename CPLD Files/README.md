@@ -42,9 +42,10 @@ No reprogramming is needed to change mode. Power-cycle the machine after changin
 In both modes the CPLD `CLK_6M` output can be used with the 6MHz interface boards (see the main
 README). In the 16MHz mode `CLK_6M` is generated from the 16MHz clock. It is phase-locked to the
 1MHz clock and holds its phase across power cycles, so RGBtoHDMI does not need recalibrating after
-power-up. It has a small fixed jitter (about 10ns), so the picture on mode 7 test screens such as
-M7CALIB is slightly noisier than in the 48MHz mode. If `CLK_6M` is not connected, the motherboard's
-own 6MHz is used.
+power-up. Its pulses are slightly uneven (about 94, 94 and 62ns), so mode 7 test screens such as
+M7CALIB can show a little noise on some setups, for example on the letter K. Setting RGBtoHDMI to
+a fixed 8x multiplier (suggested by hoglet) gives a clean result on some machines, including a
+Master 128. If `CLK_6M` is not connected, the motherboard's own 6MHz is used.
 
 ## SRAM write timing
 
@@ -104,7 +105,19 @@ command again.
 
 1. Download OpenOCD for Windows (link above) and extract it
    (for example to `C:\OpenOCD`).
-2. Run:
+2. **USB Blaster driver (Windows).** OpenOCD talks to the USB Blaster through libusb. On many
+   Windows PCs an FTDI-based USB Blaster (USB ID 09FB:6001) is claimed by the default FTDI/Altera
+   driver, and OpenOCD then cannot open it. If OpenOCD can't find or open the device, replace the
+   driver with [Zadig](https://zadig.akeo.ie):
+   1. Plug in the USB Blaster and start Zadig.
+   2. Choose Options > List All Devices and select USB-Blaster (Altera). The USB ID should read
+      09FB 6001.
+   3. Select WinUSB as the target driver and click Replace Driver (the button reads Reinstall
+      Driver if WinUSB is already installed).
+   4. Unplug and replug the USB Blaster.
+
+   Replacing the driver this way means the Quartus Programmer may no longer see that USB Blaster.
+3. Run:
 
         cd <project>\output_files
         C:\OpenOCD\bin\openocd -d2 -f interface/altera-usb-blaster.cfg -c "adapter speed 400" -c "transport select jtag" -c "jtag newtap ATF1504AS tap -irlen 3 -expected-id 0x0150403f" -c "init" -c "svf VideoULA.svf" -c "sleep 200" -c "shutdown"
