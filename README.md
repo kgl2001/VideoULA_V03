@@ -26,7 +26,7 @@ All three versions share the same 28-pin DIP footprint as the original ULA and a
 - **CPLD**: Atmel ATF1504AS-10AU44 (64 macrocells, 5V) — still in production
 - **SRAM**: ISSI IS62C256AL-45TLI (32K×8, 5V, TSOP-28, 45ns) — only locations 0-15 and bits 0-3 used
 - **Oscillator**: 48MHz SMD oscillator (3225 package, 5V) — used by the 48MHz mode, not needed in 16MHz mode
-- **Clock buffer**: 74LVC1G17 (SOT-23) — Schmitt trigger buffer on 16MHz CLK_IN
+- **Clock buffer**: 74AHCT1G32 (SOT-23-5, U3) on 16MHz CLK_IN, with its inputs tied together so it acts as a non-inverting buffer with TTL input thresholds (Rev01 used a 74LVC1G17 Schmitt trigger buffer; see [16MHz clock input buffer](#16mhz-clock-input-buffer))
 - **No LDO required** — everything runs at 5V
 
 ### Key differences from V01/V02
@@ -43,6 +43,15 @@ All three versions share the same 28-pin DIP footprint as the original ULA and a
 | Revision | Status | Changes |
 |---|---|---|
 | Rev01 | Built and tested | Initial release |
+| Rev02 | PCB designed, not yet built | 16MHz clock buffer changed from 74LVC1G17 to 74AHCT1G32 (TTL input thresholds) |
+
+### 16MHz clock input buffer
+
+Rev01 buffers the motherboard's 16MHz clock with a 74LVC1G17 Schmitt trigger. On a Model B whose 74S00 (IC40) output high level had weakened with age, the LVC buffer (and an AHC Schmitt buffer) would not boot, but a buffer with TTL-compatible input thresholds did. The original ULA also showed occasional lock-ups with that 74S00, which cleared when the 74S00 was replaced.
+
+Rev02 therefore uses a 74AHCT1G32 (OR gate with both inputs tied together) as the buffer. A Rev01 board can be changed by fitting an SN74AHCT1G32 in place of the 74LVC1G17 with pins 1 and 2 bridged. This was tested with the SN74AHCT1G32DBVR; the part specified for the Rev02 BOM is the pin-compatible 74AHCT1G32W5-7 (JLCPCB C842290).
+
+If a machine is unreliable with a replacement ULA, it is worth checking the high level of the 16MHz clock at the output of IC40.
 
 ---
 
@@ -131,7 +140,9 @@ The external SRAM stores the 16-entry colour palette (4 bits per entry):
 ## 6MHz Clock for Mode 7 (Teletext)
 
 - **48MHz mode (JP1 open, recommended)**: the CPLD's CLK_6M pin provides a clean 6MHz (tD ≈ 20ns ✓). Using it needs a modification to the motherboard: a small drop-in replacement board for IC37 (74LS04) on a Model B, or IC25 (74LS86) on a Master (design files and fitting notes: [6MHz Interface Boards](https://github.com/kgl2001/VideoULA_V01/tree/main/KiCAD%20Files/6MHz%20Interface%20Boards)). The board isolates the final gate that drives the 6MHz to the teletext IC and replaces it with a jumper wire from the CPLD ULA. This gives the cleanest mode 7 picture, and a correctly aligned cursor on both Model B and Master. Alternatively, without removing IC37 / IC25, cut the output leg of the logic gate that drives the 6MHz signal to the teletext IC (pin 8 of IC37 on a Model B, pin 11 of IC25 on a Master), and connect the CPLD's CLK_6M to the teletext IC's 6MHz input (pin 19 of IC5 on a Model B, pin 19 of IC32 on a Master) with a clip lead. Cutting the leg is a permanent modification to the motherboard chip. Without a modification, the motherboard's own 6MHz circuit is used, as in 16MHz mode.
-- **16MHz mode (JP1 bridged)**: the CLK_6M output is generated from the 16MHz clock and can be used in the same way. It has a small fixed jitter (about 10ns), so M7CALIB shows slightly more noise than in the 48MHz build. If CLK_6M is not connected, the BBC motherboard's existing 6MHz circuit is used as normal.
+- **16MHz mode (JP1 bridged)**: the CLK_6M output is generated from the 16MHz clock and can be used in the same way. It is phase-locked to the 1MHz, but its pulses are slightly uneven (about 94, 94 and 62ns), so M7CALIB can show a little noise on some setups, for example on the letter K. Setting RGBtoHDMI to a fixed 8x multiplier (suggested by hoglet) gives a clean result on some machines, including a Master 128. If CLK_6M is not connected, the BBC motherboard's existing 6MHz circuit is used as normal.
+
+**48MHz mode and clock glitches**: in 48MHz mode the ULA generates all its clocks internally and doesn't use the motherboard's 16MHz clock circuit, so it is expected to avoid display glitches or lost sync (for example on SCART to HDMI boxes) that are caused by a noisy or marginal motherboard clock. This is strongest with the CPLD's CLK_6M connected. If you do see such problems with the 48MHz build, please report them.
 
 With the motherboard's own 6MHz circuit (48MHz or 16MHz mode without the modification), the mode 7 cursor on a Master is half a pixel (one column) to the left, and the picture can show some noise on test screens such as M7CALIB. The cursor results for every combination are in the [CPLD README](CPLD%20Files/README.md#cursor-position).
 
@@ -161,13 +172,15 @@ Note that the JLCPCB Economy PCBA process only assembles components on one side 
 ## Known Limitations
 
 - **Mode 7 cursor and the 6MHz source**: with the motherboard's own 6MHz circuit, the mode 7 cursor on a Master is half a pixel to the left, and the Mode 7 picture can show some noise on test screens such as M7CALIB. Using the CPLD's CLK_6M in 48MHz mode, with the IC37 / IC25 replacement board, avoids both (see the 6MHz Clock section).
-- **16MHz mode**: with the CPLD's CLK_6M, the mode 7 cursor on a Model B is half a pixel to the left, and M7CALIB shows slightly more noise than in 48MHz mode. The 6MHz is phase-locked to the 1MHz, so RGBtoHDMI does not need recalibrating after power-up. See the [cursor tables](CPLD%20Files/README.md#cursor-position).
+- **16MHz mode**: with the CPLD's CLK_6M, the mode 7 cursor on a Model B is half a pixel to the left, and M7CALIB can show a little noise on some setups (see the 6MHz Clock section). The 6MHz is phase-locked to the 1MHz, so RGBtoHDMI does not need recalibrating after power-up. See the [cursor tables](CPLD%20Files/README.md#cursor-position).
 
 ---
 
 ## Compatibility
 
 Designed for BBC Micro Model B and Master 128. The 5V CPLD outputs are directly compatible with the higher logic 1 voltage required by some Master 128 custom ICs.
+
+**Displays**: most testing, on a Model B and a Master 128, has been with RGBtoHDMI, and a CRT monitor has also been tested. A generic SCART to HDMI box (unbranded, AliExpress/Amazon) has also been tested on both machines, in both the 48MHz and 16MHz builds, with the CPLD or the motherboard 6MHz, with no problems. These boxes vary between suppliers, so other models may behave differently.
 
 ---
 
