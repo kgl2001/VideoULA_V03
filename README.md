@@ -180,7 +180,7 @@ Note that the JLCPCB Economy PCBA process only assembles components on one side 
 
 Designed for BBC Micro Model B and Master 128. The 5V CPLD outputs are directly compatible with the higher logic 1 voltage required by some Master 128 custom ICs.
 
-**Displays**: most testing, on a Model B and a Master 128, has been with RGBtoHDMI. A generic SCART to HDMI box (unbranded, AliExpress/Amazon) has also been tested on both machines, in both the 48MHz and 16MHz builds, with the CPLD or the motherboard 6MHz, with no problems. These boxes vary between suppliers, so other models may behave differently.
+**Displays**: most testing, on a Model B and a Master 128, has been with RGBtoHDMI, and a CRT monitor has also been tested. A generic SCART to HDMI box (unbranded, AliExpress/Amazon) has also been tested on both machines, in both the 48MHz and 16MHz builds, with the CPLD or the motherboard 6MHz, with no problems. These boxes vary between suppliers, so other models may behave differently.
 
 ---
 
